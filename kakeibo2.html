@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <!--
-  kakeibo v4.0.0（更新 2026-12-24）
+  kakeibo v4.0.3（更新 2026-12-24）
   ■ 版数はこの冒頭と下の APP_VERSION で一元管理（build.py の V を変える。sw.js のキャッシュ名も同じ版に揃う）
   ■ 納品要件：HTMLファイル名は「kakeibo.html」。kakeibo.html と PWA用ファイル一式
-    （manifest.webmanifest・sw.js・icons/）を、版数付きZIP（kakeibo-v4.0.0.zip）で渡す
+    （manifest.webmanifest・sw.js・icons/）を、版数付きZIP（kakeibo-v4.0.3.zip）で渡す
   ■ 想定環境：iPhone Safari（ホーム画面に追加して利用）
   ■ ソースは dev/src を build.py で1本に結合（上書きの重ね貼りはしない）
 -->
 <html lang="ja"><head><meta charset="utf-8">
-<script>const APP_VERSION='4.0.0',APP_UPDATED='2026-12-24';</script>
+<script>const APP_VERSION='4.0.3',APP_UPDATED='2026-12-24';</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F6F4EF">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -116,6 +116,9 @@ code{font-size:11px;background:var(--soft);padding:1px 4px;border-radius:4px;wor
 .cal button:before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--h)*100%);background:var(--gold2);opacity:.35}.cal em{font-style:normal;font-size:11px;position:relative}.cal small{font-size:8.5px;color:var(--goldd);position:relative;margin-top:auto}
 .cal button.on{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold)}.cal button.today em{color:var(--gold);font-weight:700}
 .prog{height:5px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--gold)}
+
+.cum{width:100%;height:auto;display:block;margin-top:6px}.cum .z{stroke:var(--line);stroke-width:1}.cum .gap{fill:var(--gold);opacity:.12}.cum .gap.neg{fill:var(--red)}.cum .li,.cum .le{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.cum .li{stroke:var(--g)}.cum .le{stroke:var(--red)}.cum circle{fill:var(--card);stroke-width:1.6}.cum circle.ci{stroke:var(--g)}.cum circle.ce{stroke:var(--red)}.cum text{font-size:9px;fill:var(--mut)}
+.cumv{margin-bottom:2px}.lg{display:flex;gap:14px;justify-content:center;font-size:10.5px;color:var(--sub);margin-top:4px}.lg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--g);vertical-align:middle;margin-right:5px}.lg i.c2{border-top-color:var(--red)}
 
 </style></head><body>
 <div class="app" id="app">
@@ -459,11 +462,26 @@ function anaFix(){const ym=V.ym,prov=K.monthTx(ST,ym).filter(t=>t.provisional);c
  <div class="card"><div class="kick">固定費・サブスク <button type="button" class="go" data-a="fixForm" data-x="">＋追加</button></div>${ST.fixed.length?ST.fixed.map(f=>`<div class="row" data-a="fixForm" data-x="${E(f.id)}"><span class="ci">${I(catIcon(f.catId),18)}</span><div class="m"><b>${E(f.name)}${f.split?'<span class="pill">割り勘</span>':''}</b><small>${f.cycle==='monthly'?'毎月':f.cycle==='yearly'?'毎年'+f.payMonth+'月':(f.everyYears||2)+'年ごと '+f.payMonth+'月'}${f.billingDay?' '+E(f.billingDay)+'日':''} ・ ${f.mode==='auto'?'自動で計上':'金額を確認して確定'}</small></div><div class="v">${A(F(f.amount))}</div></div>`).join(''):emptyState('固定費はまだありません','家賃やサブスクを登録すると、毎月自動で計上・確認できます')}</div>`}
 function anaCard(){const ym=V.ym,rw=ST.reviews[ym]||{};
  $('anaBody').innerHTML=`<div class="card"><div class="kick">${ymLabel(ym)}のカード明細の確認 <button type="button" class="go" data-a="cardAdd">＋カード会社</button></div><p class="mini">カード会社ごとに、明細と家計簿を照らし合わせたら印を付けます。</p>${ST.cards.length?ST.cards.map((c,i)=>{const s=rw[c]||{};return `<div style="border-top:1px solid var(--line);padding:10px 0"><div class="tg" style="border:0;padding:0"><div><b>${E(c)}</b><small>${s.checked?'確認済み '+E(s.checkedAt||''):'未確認'}</small></div><div style="display:flex;gap:6px;align-items:center"><button type="button" class="go" style="border:0;color:var(--mut)" data-a="cardDel" data-x="${i}">削除</button><button type="button" class="sw${s.checked?' on':''}" data-a="cardCheck" data-x="${i}" aria-label="${E(c)}を確認済みにする"></button></div></div><input class="inp" style="margin-top:6px;font-size:14px" placeholder="メモ（任意）" value="${E(s.memo||'')}" data-in="cardMemo" data-x="${i}"></div>`}).join(''):emptyState('カード会社が未登録です','「＋カード会社」から追加してください')}</div>`}
+function cumChart(rows){let ci=0,ce=0;const pts=rows.map((r,i)=>{ci+=r.s.inc;ce+=r.s.exp;return{i,ci,ce,has:!!r.has}});const last=pts.map(p=>p.has).lastIndexOf(true),first=pts.findIndex(p=>p.has);
+ if(last<0)return `<div class="card"><div class="kick">累計の収入と支出</div><p class="mini">この年の記録はまだありません。</p></div>`;
+ const vis=pts.slice(first,last+1),W=340,H=180,L=8,R=8,T=14,B=22;let mx=Math.max(1,...vis.flatMap(p=>[p.ci,p.ce]));
+ const X=i=>L+i*(W-L-R)/11,Y=v=>T+(mx-v)*(H-T-B)/mx,f=n=>n.toFixed(1),line=k=>vis.map((p,j)=>(j?'L':'M')+f(X(p.i))+' '+f(Y(p[k]))).join('');
+ const gap=line('ci')+[...vis].reverse().map(p=>'L'+f(X(p.i))+' '+f(Y(p.ce))).join('')+'Z',lp=pts[last],bal=lp.ci-lp.ce;
+ const sg=v=>(v<0?'−':'')+F(Math.abs(v)),tip=p=>`${p.i+1}月 収入${F(p.ci)} / 支出${F(p.ce)} / 差${sg(p.ci-p.ce)}`;
+ const dots=k=>vis.map(p=>`<circle cx="${f(X(p.i))}" cy="${f(Y(p[k]))}" r="2.8" class="${k}"><title>${V.hide?'':tip(p)}</title></circle>`).join('');
+ return `<div class="card"><div class="kick">累計の収入と支出 <span>${last+1}月まで</span></div>
+ <div class="grid2 cumv"><div><small>累計収入</small><b>${A(F(lp.ci))}</b></div><div><small>累計支出</small><b>${A(F(lp.ce))}</b></div></div>
+ <svg class="cum" viewBox="0 0 ${W} ${H}" role="img" aria-label="累計収入と累計支出の折れ線グラフ">
+ <line x1="${L}" x2="${W-R}" y1="${f(Y(0))}" y2="${f(Y(0))}" class="z"/>
+ <path d="${gap}" class="gap ${bal<0?'neg':''}"/><path d="${line('ci')}" class="li"/><path d="${line('ce')}" class="le"/>${dots('ci')}${dots('ce')}
+ ${pts.map(p=>`<text x="${f(X(p.i))}" y="${H-6}" text-anchor="middle">${p.i+1}</text>`).join('')}</svg>
+ <div class="lg"><span><i class="c1"></i>累計収入</span><span><i class="c2"></i>累計支出</span><span>差 ${A(sg(bal))}</span></div></div>`}
 function anaYear(){const y=V.year;const ms=[...Array(12)].map((_,i)=>y+'-'+K.pad(i+1));let cum=0,ti=0,te=0;const rows=ms.map(m=>{const s=K.monthSummary(ST,m),has=K.monthTx(ST,m).length;cum+=s.bal;ti+=s.inc;te+=s.exp;return{m,s,has,cum}});
  const py=ms.map(m=>K.monthSummary(ST,(y-1)+m.slice(4)).exp);const cats={};ms.forEach(m=>{for(const [k,v] of Object.entries(K.catTotals(ST,m)))cats[k]=(cats[k]||0)+v});
  const tags={};ST.tx.filter(t=>t.date.startsWith(y+'')&&t.type!=='income').forEach(t=>K.tagsOf(t).forEach(g=>tags[g]=(tags[g]||0)+K.yen(t.myShare)));
  $('anaBody').innerHTML=`<div class="kick" style="justify-content:center;gap:20px"><button type="button" class="go" data-a="yearMove" data-x="-1">‹</button><b class="serif" style="font-size:20px;color:var(--tx)">${y}年</b><button type="button" class="go" data-a="yearMove" data-x="1">›</button></div>
  <div class="card"><div class="grid2"><div><small>年間収入</small><b>${A(F(ti))}</b></div><div><small>年間支出（自分）</small><b>${A(F(te))}</b></div><div><small>年間収支</small><b>${A((ti-te<0?'−':'')+F(ti-te))}</b></div><div><small>前年の支出</small><b>${A(F(py.reduce((a,b)=>a+b,0)))}</b></div></div></div>
+ ${cumChart(rows)}
  <div class="card"><div class="kick">前年との比較（支出） <span>■今年 ■前年</span></div>${barsSVG(rows.map((r,i)=>({l:i+1+'',a:r.s.exp,b:py[i]})))}</div>
  <div class="card"><div class="kick">月別</div><table class="t"><tr><th>月</th><th>収入</th><th>支出</th><th>収支</th><th>累積</th></tr>${rows.map(r=>`<tr><td>${+r.m.slice(5)}月</td><td>${r.has?A(r.s.inc.toLocaleString()):'-'}</td><td>${r.has?A(r.s.exp.toLocaleString()):'-'}</td><td class="${r.s.bal<0?'red':''}">${r.has?A(r.s.bal.toLocaleString()):'-'}</td><td>${r.has?A(r.cum.toLocaleString()):'-'}</td></tr>`).join('')}</table></div>
  <div class="card"><div class="kick">カテゴリ別（年間）</div>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="tg"><span>${E(K.catName(ST,k))}</span><b class="num">${A(F(v))}</b></div>`).join('')||emptyState('データがありません','')}</div>
@@ -575,7 +593,7 @@ const findTx=id=>ST.tx.find(t=>t.id===id);
 const ACT={
  noop(){},nav(x){closeAll();go(x)},plus(){openEntry({})},openFull(){openEntry({mode:'full'})},close(){closePanel(true);closeAll()},bannerClose(){$('banner').classList.remove('on')},
  month(x){V.ym=K.addYm(V.ym,+x);if(K.reconcileFixed(ST,V.ym))commit({silent:true});renderAll()},monthToday(){V.ym=K.ym(K.today());renderAll()},
- bell(){go('home');setTimeout(()=>$('actionCard')?.scrollIntoView({behavior:'smooth'}),50)},
+ bell(){go('home');requestAnimationFrame(()=>{const m=$('main'),c=$('actionCard');unshift();if(!m||!c)return;const top=c.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop-8;m.scrollTo({top:Math.max(0,top),behavior:'smooth'})})},
  goAna(x){V.ana=x;go('ana')},anaTab(x){V.ana=x;renderAll()},who(x){V.who=x;renderAna()},yearMove(x){V.year+=+x;renderAna()},
  searchOpen(){V.searchOn=true;renderHist()},searchClose(){V.searchOn=false;V.q='';renderHist()},searchReview(){go('hist');V.q='';V.searchOn=false;renderHist();const n=ST.tx.filter(t=>t.review);openPanel(`<div class="kick">要確認の取引 <span>${n.length}件</span></div>${n.map(txRow).join('')}`)},
  tapRow(id){if(V.sel){V.sel.has(id)?V.sel.delete(id):V.sel.add(id);$('bulkN').textContent=V.sel.size+'件を選択';renderHist();return}closePanel(true);const t=findTx(id);if(!t)return;if(t.provisional){V.ana='fix';go('ana');return}openEntry(txToForm(t,true))},
@@ -730,7 +748,12 @@ async function setupSW(){if(!('serviceWorker' in navigator)||location.protocol==
 ACT.swUpdate=()=>{if(swReg?.waiting){swWant=true;swReg.waiting.postMessage('SKIP_WAITING')}else location.reload()};
 /* ===== 起動 ===== */
 function afterLoad(){if(K.reconcileFixed(ST,K.ym(K.today())))persist();applyTheme();if(ST.settings.faceId==='amount'&&!V.hidden){V.hidden=true;$('app').classList.add('hide');$('eyeBtn').innerHTML=I('eyeoff',18)}renderAll();if(!ST.meta.guideSeen&&!localStorage.getItem(KEY.report)&&!$('panel').classList.contains('on'))showGuide()}
-async function boot(){$('eyeBtn').innerHTML=I('eye',18);$('bellBtn').insertAdjacentHTML('afterbegin',I('bell',18));$('gearBtn').innerHTML=I('gear',18);$('plusBtn').innerHTML=I('plus',26);
+function unshift(){const a=$('app');if(a&&a.scrollTop)a.scrollTop=0;const d=document.scrollingElement;if(d&&d.scrollTop)d.scrollTop=0}
+function isField(el){return el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)}
+function guardShift(){$('app').addEventListener('scroll',()=>{if(!isField(document.activeElement))unshift()},{passive:true});
+ window.addEventListener('scroll',()=>{if(!isField(document.activeElement))unshift()},{passive:true});
+ document.addEventListener('focusout',()=>setTimeout(()=>{if(!isField(document.activeElement))unshift()},120))}
+async function boot(){guardShift();$('eyeBtn').innerHTML=I('eye',18);$('bellBtn').insertAdjacentHTML('afterbegin',I('bell',18));$('gearBtn').innerHTML=I('gear',18);$('plusBtn').innerHTML=I('plus',26);
  const mb=document.querySelectorAll('#mbar button');mb[0].innerHTML=I('back',16);mb[1].innerHTML=I('chev',16);
  document.querySelectorAll('nav [data-x]').forEach(b=>b.insertAdjacentHTML('afterbegin',I({home:'hm',hist:'list',ana:'chart',split:'split'}[b.dataset.x],21)));
  const h=new Date().getHours();$('greet').textContent=h<11?'GOOD MORNING':h<18?'GOOD AFTERNOON':'GOOD EVENING';$('testBadge').hidden=!IS_TEST;
